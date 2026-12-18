@@ -33,3 +33,4 @@ apps/desktop/src-tauri/plugins/**/android/build/
 apps/desktop/src-tauri/plugins/**/android/.gradle/
 **/.tauri/
 **/.build/
+apps/desktop/src-tauri/gen/schemas/
