@@ -1,0 +1,74 @@
+name: Desktop build (Windows + macOS)
+
+# Builds the Tauri desktop app:
+#   * Windows  -> .msi and .exe (NSIS) installers
+#   * macOS    -> .dmg for Apple Silicon (aarch64) and Intel (x86_64)
+#
+# Run it by hand (Actions tab -> "Run workflow"): the installers appear as workflow artifacts.
+# Push a tag such as v0.1.0: the same build also creates a DRAFT GitHub Release with the installers attached.
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # needed to create the draft release on a tag
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS (Apple Silicon)
+            os: macos-latest
+            rust_target: aarch64-apple-darwin
+          - name: macOS (Intel)
+            os: macos-latest
+            rust_target: x86_64-apple-darwin
+          - name: Windows
+            os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+          key: ${{ matrix.rust_target }}
+
+      - name: Install frontend dependencies
+        working-directory: apps/desktop
+        run: npm ci
+
+      - name: Build and bundle
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          args: --target ${{ matrix.rust_target }}
+          # On a tag: create a draft release and attach the installers. On a manual run: only upload artifacts.
+          tagName: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
+          releaseName: ${{ startsWith(github.ref, 'refs/tags/v') && format('GCS {0}', github.ref_name) || '' }}
+          releaseDraft: true
+          prerelease: false
+          uploadWorkflowArtifacts: true
