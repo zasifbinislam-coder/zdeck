@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Merged into the app bundle by Tauri. Required by macOS before any Bluetooth use. -->
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>GCS uses Bluetooth to connect to your drone's telemetry module.</string>
+  <!-- The map's "my location" button (and Follow me) use the computer's location. -->
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>GCS shows where you are on the map and can make the drone follow you.</string>
+  <key>NSLocationUsageDescription</key>
+  <string>GCS shows where you are on the map and can make the drone follow you.</string>
+</dict>
+</plist>

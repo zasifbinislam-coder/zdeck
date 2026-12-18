@@ -1,0 +1,169 @@
+/* Touch screens and small landscape displays (Android RC remotes: 5.5–7", often 640–960 CSS px
+   wide and 360–540 tall). Loaded after styles.css. Desktop with a mouse is unaffected except
+   by the narrow-window rules, which also help small laptop windows. */
+
+/* ---------- Any touch screen ---------- */
+@media (pointer: coarse) {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    overscroll-behavior: none; /* no pull-to-refresh / rubber-band on the whole app */
+  }
+  /* Long-press must not start text selection or the copy/share callout on controls; text stays
+     selectable where people actually type or copy (inputs, URLs, logs). */
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input, textarea, code, .selectable {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  /* Finger-sized targets (~44 px guideline, but rows on a 360 px tall screen can't all be 44). */
+  button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
+    min-height: 38px;
+  }
+  button.ghost { min-height: 32px; min-width: 32px; }
+  .seg button { min-height: 40px; }
+  input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; }
+  input[type="range"] { height: 32px; }
+
+  /* No hover on touch: row actions that appear on hover must always be visible. */
+  .prow .actions button,
+  .item-list .row-actions { visibility: visible; }
+
+  /* Scroll areas: momentum scrolling, no scroll chaining into the page. */
+  .easy-actions, .alerts-panel, .easy-setup { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+}
+
+/* ---------- Narrow windows: the top bar must never push the page wider than the screen ---------- */
+.topbar { min-width: 0; }
+.topbar > * { flex-shrink: 0; }
+.topbar .pages {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.topbar .pages::-webkit-scrollbar { display: none; }
+.topbar .qc { flex-shrink: 1; }
+
+@media (max-width: 1100px) {
+  .topbar { gap: 8px; padding: 6px 8px; }
+  .share-long { display: none; }
+  .qc-step { max-width: 180px; }
+}
+@media (max-width: 860px) {
+  .brand { display: none; }
+  /* Connection pill → just the coloured dot (the status banner below spells it out). */
+  .qc .pill { font-size: 0; padding: 9px; gap: 0; }
+  .qc .qc-note { display: none; }
+  .pages button { padding-left: 8px; padding-right: 8px; }
+  .mode-switch button { padding: 3px 8px; }
+  .qc .pill .dim { display: none; } /* "· UDP 0.0.0.0:14550" */
+}
+
+/* ---------- Short landscape screens (RC remotes, phones sideways) ---------- */
+@media (orientation: landscape) and (max-height: 560px) {
+  .ready { padding: 6px 12px; }
+  .ready-main b { font-size: 14px; }
+  .ready-list { max-height: 40vh; overflow: auto; }
+
+  .easy-actions { width: 240px; padding: 10px; gap: 8px; }
+  .easy-mission .easy-actions { width: 260px; }
+  .easy-actions .slide { height: 48px; }
+  .easy-actions .slide-knob { width: 46px; height: 42px; }
+  .big-act { padding: 9px 12px; }
+  .easy-stats { gap: 4px; }
+  .stat { padding: 5px 8px; }
+  .stat b { font-size: 14px; }
+
+  .easy-hud { width: 240px; height: 165px; left: 8px; bottom: 28px; }
+
+  .easy-setup { padding: 10px; gap: 10px; }
+  .wizard-card { padding: 12px 14px; }
+  .wizard-body { min-height: 0; overflow: auto; }
+  .wizard-card { min-height: 0; }
+
+  .modal { max-height: 94vh; overflow: auto; }
+}
+
+@media (orientation: landscape) and (max-height: 420px) {
+  .easy-hud { width: 190px; height: 130px; }
+  .easy-actions { width: 220px; }
+  .easy-mission .easy-actions { width: 240px; }
+  .stat span { font-size: 9px; }
+  .easy-label { font-size: 10px; }
+}
+
+/* Very narrow top bar (640 px remotes): tighter buttons so nothing is pushed off the right edge */
+@media (max-width: 760px) {
+  .topbar { gap: 6px; padding: 5px 6px; }
+  .topbar .pages button { padding: 6px 9px; }
+  .topbar .mode-switch button { padding: 3px 10px; }
+  .topbar .share > button, .topbar .qc > button { padding: 6px 10px; }
+  .topbar .qc { gap: 6px; }
+}
+/* the connection box must keep its full width; the page tabs are the part that scrolls */
+.topbar .qc { flex-shrink: 0; }
+
+/* Advanced connection controls: shrink the address box and pill before the bar overflows */
+@media (max-width: 1100px) {
+  .topbar .conn { min-width: 0; flex-shrink: 1; }
+  .conn select { max-width: 120px; }
+  .conn input.mono { width: 110px; min-width: 0; }
+  .conn .pill { padding: 4px 9px; font-size: 12px; }
+}
+
+/* Advanced mode has a long connection bar: below 1100 px the page tabs move to their own row */
+@media (max-width: 1100px) {
+  .topbar:has(.conn) { flex-wrap: wrap; row-gap: 4px; }
+  .topbar:has(.conn) .pages { order: 5; flex: 1 1 100%; }
+  .topbar:has(.conn) .conn { margin-left: auto; }
+}
+
+/* Short landscape screens: the mission start slider stays visible at the bottom of the (scrolling) panel,
+   and the setup wizard card scrolls as one piece with Back/Next pinned, instead of squeezing its body to ~60 px. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .easy-actions .slide { position: sticky; bottom: 0; z-index: 5; background: #0b1118 !important; box-shadow: 0 0 0 8px #0b1118; }
+  .easy-actions .slide.disabled { opacity: 1; }
+  .easy-actions .slide.disabled > * { filter: brightness(0.5) saturate(0.6); }
+  /* setup: the step list is the navigation, so it comes first; the calibration check card moves below it */
+  .easy-setup-side .wizard-steps { order: -1; margin-bottom: 8px; gap: 4px; }
+  .easy-setup-side .wizard-steps button { padding: 6px 10px; }
+  .easy-setup-side .calcheck { margin-bottom: 0; }
+  .wizard-card { overflow-y: auto; padding-bottom: 0; }
+  .wizard-card .wizard-body { flex: none; min-height: 0; overflow: visible; }
+  .wizard-card footer { position: sticky; bottom: 0; margin-top: auto; background: #09111a; padding-bottom: 10px; z-index: 2; }
+  /* remote (RC) step: channel bars on the left, step buttons pinned on the right, so Start/Next stay reachable while the bars scroll */
+  .wizard-card .cal { grid-template-columns: minmax(0, 1fr) minmax(190px, 240px); gap: 12px; padding: 4px 0; }
+  .wizard-card .cal-main > h2 { display: none; }
+  .wizard-card .cal .rc-status { margin-bottom: 6px; padding: 4px 8px; }
+  .wizard-card .cal .rc-bars { gap: 3px; }
+  .wizard-card .cal .rc-row { grid-template-columns: 78px 1fr 40px; gap: 8px; }
+  .wizard-card .cal .rc-minmax { display: none; }
+  .wizard-card .cal .rc-track { height: 14px; }
+  .wizard-card .cal .wizard { position: sticky; top: 0; padding: 10px; }
+}
+
+/* 640x360-class remotes: the explanatory text of the setup step is hidden so the RC bars and Start/Next buttons get the height */
+@media (orientation: landscape) and (max-height: 420px) {
+  .wizard-card > h2 { display: none; }
+  .wizard-card > p { display: none; }
+  .wizard-card footer { padding-top: 6px; padding-bottom: 6px; }
+  .wizard-card .cal .rc-status { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .wizard-card .cal .rc-bars { font-size: 12px; }
+  .wizard-card .wizard-body { margin: 4px 0; }
+  .wizard-card .cal .wizard .steps { display: none; }
+}
+
+/* Narrow + short remotes (640x360): the setup steps stack above the wizard card, so the calibration check shows only its header line;
+   otherwise its issue list eats the whole height and the step card (RC bars, Start/Next) is squeezed to a sliver. The step list is the navigation anyway. */
+@media (orientation: landscape) and (max-height: 420px) and (max-width: 800px) {
+  .easy-setup-side .calcheck ul { display: none; }
+  .easy-setup-side .calcheck { padding: 4px 10px; }
+  .easy-setup-side .wizard-steps button { padding: 4px 10px; }
+  .easy-setup { padding: 10px; gap: 8px; }
+}

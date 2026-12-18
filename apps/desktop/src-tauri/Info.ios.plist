@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- Merged into the iOS app by Tauri (iOS only). -->
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>GCS uses Bluetooth LE to connect to your drone's telemetry module.</string>
+  <key>NSLocationWhenInUseUsageDescription</key>
+  <string>GCS shows where you are on the map and can make the drone follow you.</string>
+  <!-- UDP/TCP to a Wi-Fi telemetry bridge or radio on the local network. -->
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>GCS connects to your drone's telemetry link and camera on the local Wi-Fi network.</string>
+  <key>NSAppTransportSecurity</key>
+  <dict>
+    <key>NSAllowsLocalNetworking</key>
+    <true/>
+    <key>NSAllowsArbitraryLoadsInWebContent</key>
+    <true/>
+  </dict>
+  <key>UIRequiresFullScreen</key>
+  <true/>
+  <!-- full-screen ground station: no status bar (it also costs 60 px of height in landscape) -->
+  <key>UIStatusBarHidden</key>
+  <true/>
+  <key>UIViewControllerBasedStatusBarAppearance</key>
+  <false/>
+</dict>
+</plist>

@@ -1,0 +1,38 @@
+[package]
+name = "gcs-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+# Pinned: 0.13 exposes char arrays (param_id) as [u8; N]. Newer releases changed that type —
+# see services/param/wire.rs, the only place that touches it.
+mavlink = { version = "0.13", default-features = false, features = ["std", "ardupilotmega", "common", "udp", "tcp", "emit-extensions"] }
+quick-xml = "0.31"
+base64 = "0.22"
+flate2 = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+num-traits = "0.2"
+ureq = "2"
+serialport = { version = "4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+thiserror = "1"
+log = "0.4"
+png = "0.17"
+# Bluetooth Low Energy (feature "ble"): BLE-UART modules (Nordic UART, HM-10/FFE0, Microchip).
+btleplug = { version = "0.13", optional = true }
+tokio = { version = "1", optional = true, features = ["rt-multi-thread", "time", "sync", "macros"] }
+futures = { version = "0.3", optional = true }
+uuid = { version = "1", optional = true }
+
+[build-dependencies]
+# mavlink 0.13.1 doesn't pass its own `emit-extensions` feature on to its code generator, so the
+# MAVLink 2 extension fields (mission_type, needed for fence/rally) are dropped. Enabling it here
+# unifies the feature on the generator that mavlink's build script uses.
+mavlink-bindgen = { version = "=0.13.2", default-features = false, features = ["emit-extensions"] }
+
+[features]
+default = []
+ble = ["dep:btleplug", "dep:tokio", "dep:futures", "dep:uuid"]
+
+[dev-dependencies]
+env_logger = "0.11"

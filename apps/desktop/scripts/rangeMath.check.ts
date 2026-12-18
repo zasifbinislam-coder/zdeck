@@ -1,0 +1,52 @@
+import { isStrayTouch, clamp, decimals, fallbackWin, include, nudge, snap, stepFor, zoom, niceStep } from "../ui/tuning/rangeMath.ts";
+let bad = 0;
+const eq = (n: string, a: unknown, b: unknown) => {
+  const ok = JSON.stringify(a) === JSON.stringify(b);
+  if (!ok) bad++;
+  console.log(ok ? "ok  " : "FAIL", n, ok ? "" : `got ${JSON.stringify(a)} want ${JSON.stringify(b)}`);
+};
+eq("decimals", [decimals(1), decimals(0.005), decimals(0.1), decimals(2)], [0, 3, 1, 0]);
+eq("snap float noise", snap(0.1 + 0.2, 0.01), 0.3);
+eq("niceStep", [niceStep(0.0049, 0), niceStep(0.4, 0), niceStep(7, 0), niceStep(0.2, 1), niceStep(9, 0)], [0.005, 0.5, 5, 1, 10]);
+eq("fallback pos/neg/zero", [fallbackWin(2), fallbackWin(-2), fallbackWin(0)], [{ lo: 0, hi: 6 }, { lo: -6, hi: 6 }, { lo: 0, hi: 1 }]);
+// nudge: floats stay clean, never stick, clamp at hard limits
+const hard = { lo: 0, hi: 1 };
+let v = 0.1;
+for (let i = 0; i < 5; i++) v = nudge(v, 1, 0.005, hard);
+eq("five + presses of 0.005 from 0.1", v, 0.125);
+eq("nudge from off-grid value lands on grid", nudge(0.1234, 1, 0.005, hard), 0.125);
+eq("nudge down from off-grid", nudge(0.1234, -1, 0.005, hard), 0.12);
+eq("nudge clamps high", nudge(0.999, 1, 0.005, hard), 1);
+eq("nudge clamps low", nudge(0.002, -1, 0.005, hard), 0);
+eq("nudge int", nudge(3, 1, 1, { lo: 0, hi: 5 }), 4);
+eq("nudge no hard limits goes negative", nudge(0, -1, 0.5, null), -0.5);
+// zoom
+const full = { lo: 0, hi: 1 };
+const n1 = zoom(full, 0.25, hard, 0.5, false);
+eq("narrow halves the window around the value", n1, { lo: 0, hi: 0.5 });
+const n2 = zoom(n1, 0.25, hard, 0.5, false);
+eq("narrow again", n2.hi - n2.lo, 0.25);
+eq("narrow stays inside hard limits near the edge", zoom(full, 0.01, hard, 0.5, false), { lo: 0, hi: 0.5 });
+eq("widen back, clamped to the hard range", zoom(n2, 0.25, hard, 2, false).lo >= 0 && zoom(n2, 0.25, hard, 8, false).hi <= 1, true);
+eq("widen without hard limits grows past the fallback", zoom({ lo: 0, hi: 6 }, 2, null, 2, false), { lo: -4, hi: 8 });
+// narrowest window: 20 steps, so repeated narrowing never collapses to zero width
+let w = full;
+for (let i = 0; i < 40; i++) w = zoom(w, 0.5, hard, 0.5, false);
+eq("float window stops at 20 finest steps", Math.abs(w.hi - w.lo - 0.002) < 1e-9, true);
+let wi = { lo: 0, hi: 255 };
+for (let i = 0; i < 40; i++) wi = zoom(wi, 100, { lo: 0, hi: 255 }, 0.5, true);
+eq("int window never narrower than 20 steps", wi.hi - wi.lo >= 20, true);
+eq("int step is whole", stepFor(wi, true) >= 1 && Number.isInteger(stepFor(wi, true)), true);
+eq("include grows the window", include({ lo: 0, hi: 1 }, 2.5), { lo: 0, hi: 2.5 });
+eq("clamp null", clamp(5, null), 5);
+eq("steps are clean decimals, not 0.00019999999", [stepFor({ lo: 0, hi: 0.03 }, false), stepFor({ lo: 0, hi: 0.35 }, false), stepFor({ lo: 0, hi: 0.6 }, false)], [0.0001, 0.002, 0.002]);
+const T = (x0: number, y0: number, x1: number, y1: number, thumbX = 400) => ({ x0, y0, x1, y1, thumbX });
+eq("grab the thumb and drag sideways: deliberate", isStrayTouch(T(402, 500, 460, 503)), false);
+eq("tap on the thumb itself: deliberate", isStrayTouch(T(400, 500, 400, 500)), false);
+eq("tap on the track far from the thumb: stray", isStrayTouch(T(700, 500, 700, 500)), true);
+eq("swipe up/down starting on the track (page scroll): stray", isStrayTouch(T(700, 500, 706, 380)), true);
+eq("swipe up/down starting on the thumb: stray", isStrayTouch(T(400, 500, 404, 380)), true);
+eq("drag sideways from the track: deliberate", isStrayTouch(T(700, 500, 640, 505)), false);
+eq("diagonal mostly vertical from the track: stray", isStrayTouch(T(700, 500, 730, 420)), true);
+console.log(bad ? `\n${bad} FAILED` : "\nall ok");
+process.exit(bad ? 1 : 0);

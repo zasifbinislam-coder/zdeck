@@ -1,0 +1,35 @@
+# Rust
+target/
+# Node
+node_modules/
+apps/desktop/dist/
+# Android (Gradle / generated build output)
+.gradle/
+apps/desktop/src-tauri/gen/android/**/build/
+apps/desktop/src-tauri/gen/android/.gradle/
+apps/desktop/src-tauri/gen/android/local.properties
+apps/desktop/src-tauri/gen/android/app/src/main/jniLibs/
+apps/desktop/src-tauri/gen/android/app/src/main/assets/
+apps/desktop/src-tauri/gen/android/**/.tauri/
+# iOS / Xcode
+apps/desktop/src-tauri/gen/apple/build/
+apps/desktop/src-tauri/gen/apple/Externals/
+apps/desktop/src-tauri/gen/apple/**/xcuserdata/
+apps/desktop/src-tauri/gen/apple/assets/
+DerivedData/
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+# secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+*.pem
+# Tauri plugin Gradle output / generated API copy
+apps/desktop/src-tauri/plugins/**/android/build/
+apps/desktop/src-tauri/plugins/**/android/.gradle/
+**/.tauri/
+**/.build/

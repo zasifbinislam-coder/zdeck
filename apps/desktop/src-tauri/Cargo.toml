@@ -1,0 +1,30 @@
+[package]
+name = "gcs-desktop"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "gcs_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+gcs-core = { path = "../../../crates/gcs-core" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+serialport = { version = "4", default-features = false }
+log = "0.4"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+env_logger = "0.11"
+# Android glue (screen-on, TTS, content:// files, USB/Bluetooth ports). No-op stubs elsewhere.
+tauri-plugin-gcs-android = { path = "plugins/gcs-android" }
+
+# Desktop-only: btleplug BLE and OS sleep inhibition. Android gets these through the
+# gcs-android Kotlin plugin instead (cargo resolver 2 ignores features of non-built targets).
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+gcs-core = { path = "../../../crates/gcs-core", features = ["ble"] }
+keepawake = "0.6"

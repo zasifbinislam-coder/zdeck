@@ -1,0 +1,22 @@
+//! Microservices built on top of the link. Each owns its own worker thread.
+pub mod calibration;
+pub mod console;
+pub mod dflog;
+pub mod dflog_analyze;
+pub mod dflog_fft;
+pub mod dronecan;
+pub mod flasher;
+pub mod ftp;
+pub mod garage;
+pub mod geo;
+pub mod inspector;
+pub mod logs;
+pub mod mission;
+pub mod p2;
+pub mod sik;
+pub mod param;
+pub mod spectator;
+pub mod terrain;
+pub mod tuning;
+pub mod tiles;
+pub mod traffic;

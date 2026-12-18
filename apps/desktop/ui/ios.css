@@ -1,0 +1,90 @@
+/* iPhone: keep bars and buttons clear of the Dynamic Island, rounded corners and home indicator.
+   The viewport uses viewport-fit=cover, so content reaches the screen edges by default. */
+html.ios .topbar {
+  padding-top: calc(8px + env(safe-area-inset-top));
+  padding-left: calc(14px + env(safe-area-inset-left));
+  padding-right: calc(14px + env(safe-area-inset-right));
+}
+html.ios .app { padding-bottom: env(safe-area-inset-bottom); box-sizing: border-box; }
+html.ios { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html.ios input, html.ios textarea, html.ios select { -webkit-user-select: text; user-select: text; font-size: 16px; }
+/* Portrait is narrow: let the top bar scroll sideways instead of cutting off the Connect button. */
+html.ios .topbar { overflow-x: auto; scrollbar-width: none; }
+html.ios .topbar::-webkit-scrollbar { display: none; }
+
+/* ---------- Portrait phone (iPhone upright): stack instead of overlap ---------- */
+@media (orientation: portrait) and (max-width: 600px) {
+  /* top bar wraps onto a second row so Connect/Simulator are never pushed off screen */
+  html.ios .topbar { overflow-x: visible; flex-wrap: wrap; row-gap: 6px; gap: 6px; }
+  html.ios .topbar .share, html.ios .topbar .qc { margin-left: auto; }
+  html.ios .topbar .share > button, html.ios .topbar .qc > button { padding: 6px 9px; font-size: 13px; }
+
+  /* status banner and chips share the width, chips wrap */
+  html.ios .fly-top { flex-direction: column; align-items: stretch; top: 6px; left: 6px; right: 6px; gap: 6px; }
+  html.ios .fly-chips { flex-wrap: wrap; justify-content: space-between; }
+  html.ios .ready-chip { max-width: none; }
+
+  /* map zoom controls sit below the two top rows */
+  html.ios .fly .maplibregl-ctrl-top-right { top: 190px; left: 6px; }
+
+  /* bottom: action panel full width; telemetry strip and camera view stack above it */
+  html.ios .fly-bottom { left: 8px; right: 8px; width: auto; bottom: calc(8px + env(safe-area-inset-bottom)); }
+  html.ios .fly-telem { left: 8px; right: 8px; bottom: auto; top: 128px; justify-content: space-around; padding: 4px 2px; }
+  html.ios .fly-hud { left: auto; right: 8px; top: 190px; bottom: auto; width: 132px; height: 92px; border-radius: 12px; }
+  html.ios .fly-map.pip { width: 132px; height: 92px; left: 8px; bottom: auto; top: 190px; }
+  html.ios .fly-actions { bottom: 230px; right: 8px; }
+  html.ios .fly-side { top: 296px; right: 8px; left: 8px; width: auto; max-height: 30%; }
+  html.ios .fly-goto, html.ios .fly-follow { top: 128px; max-width: calc(100% - 16px); }
+}
+
+/* Advanced connection bar on a narrow screen: the status pill wraps inside the screen instead of running off the right edge */
+@media (orientation: portrait) and (max-width: 600px) {
+  html.ios .topbar .conn { flex-wrap: wrap; max-width: 100%; min-width: 0; }
+  html.ios .topbar .conn .pill { white-space: normal; flex: 1 1 140px; min-width: 0; max-width: 100%; }
+}
+
+/* Plan, Parameters and Param Tree are side-by-side on desktop: on a portrait phone stack them (map / groups on top, list below) */
+@media (orientation: portrait) and (max-width: 600px) {
+  html.ios .plan-body { flex-direction: column; }
+  html.ios .plan-body .map-wrap { flex: 0 0 42%; min-height: 220px; width: 100%; }
+  html.ios .plan-side { width: 100%; flex: 1 1 0; min-height: 0; border-left: none; border-top: 1px solid var(--line); }
+
+  html.ios .params-body { flex-direction: column; }
+  html.ios .params-body > .tree, html.ios .params-body > .ptree {
+    width: 100%; min-width: 0; max-height: 34%; flex: 0 0 auto; border-right: none; border-bottom: 1px solid var(--line);
+  }
+  html.ios .params-body > .table-wrap { flex: 1 1 0; min-height: 0; width: 100%; }
+}
+
+/* Landscape phone: height is the scarce thing. Slim header, no brand, connection status as a dot only. */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.ios .topbar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; row-gap: 2px; }
+  html.ios .topbar .brand { display: none; }
+  html.ios .topbar .conn { flex-wrap: nowrap; }
+  html.ios .topbar .conn .pill { font-size: 0; padding: 9px; gap: 0; flex: 0 0 auto; min-width: 0; }
+  html.ios .topbar .conn .pill b, html.ios .topbar .conn .pill .dim { display: none; }
+}
+
+/* iPad landscape (about 1180 px): the Advanced connection bar is still too wide for one row, so wrap the tabs to their own row like on smaller screens */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  html.ios .topbar:has(.conn) { flex-wrap: wrap; row-gap: 4px; }
+  html.ios .topbar:has(.conn) .pages { order: 5; flex: 1 1 100%; }
+  html.ios .topbar:has(.conn) .conn { margin-left: auto; min-width: 0; }
+}
+
+/* Landscape phone: page toolbars (Plan, Fence, Parameters, ...) stay on one row and scroll sideways, so the map or list keeps the height */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.ios .toolbar, html.ios .plan-toolbar, html.ios .geo-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+  html.ios .toolbar::-webkit-scrollbar, html.ios .plan-toolbar::-webkit-scrollbar, html.ios .geo-bar::-webkit-scrollbar { display: none; }
+  html.ios .toolbar > *, html.ios .plan-toolbar > *, html.ios .geo-bar > * { flex-shrink: 0; }
+}
+
+/* Landscape phone, Advanced flight page: the info bar (ARM slider, mode, GPS, battery, ...) stays on one row and scrolls, so the horizon keeps the height */
+@media (orientation: landscape) and (max-height: 500px) {
+  html.ios .infobar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 10px; gap: 6px; flex-shrink: 0; }
+  html.ios .infobar::-webkit-scrollbar { display: none; }
+  html.ios .infobar > * { flex-shrink: 0; }
+  html.ios .infobar .slide { width: 190px; height: 34px; border-radius: 17px; }
+  html.ios .infobar .slide-knob { width: 32px; height: 28px; border-radius: 14px; }
+  html.ios .infobar .slide-label { font-size: 12px; }
+}

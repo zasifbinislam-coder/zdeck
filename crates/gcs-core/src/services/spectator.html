@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Live flight view</title>
+<style>
+  :root { --bg:#0b1017; --panel:#111821; --panel2:#16202b; --line:#223041; --text:#dbe4ee; --dim:#7d8da1; --accent:#0ea5e9; --ok:#22c55e; --warn:#f59e0b; --err:#ef4444; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  header b { font-size: 16px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: 12px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .live .dot { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+  .stale .dot { background: var(--warn); }
+  .armed { color: var(--err); font-weight: 700; }
+  .grow { flex: 1; }
+  .banner { margin: 10px 16px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); display: none; }
+  .banner.show { display: block; }
+  .banner.warn { border-color: var(--warn); }
+  .banner.bad { border-color: var(--err); background: rgba(239,68,68,.12); }
+  main { display: grid; grid-template-columns: 1.3fr 1fr; gap: 12px; padding: 12px 16px 16px; }
+  main > *, .right > * { min-width: 0; }
+  canvas { max-width: 100%; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; position: relative; }
+  #map { width: 100%; height: 420px; display: block; touch-action: none; }
+  #hud { width: 100%; height: 220px; display: block; background: #000; }
+  .mapctl { position: absolute; right: 8px; top: 8px; display: grid; gap: 4px; }
+  .mapctl button { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 18px; }
+  .attr { position: absolute; left: 6px; bottom: 4px; font-size: 10px; color: var(--dim); background: rgba(0,0,0,.5); padding: 1px 4px; border-radius: 3px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px; }
+  .stat { padding: 8px 10px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); }
+  .stat span { display: block; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); }
+  .stat b { font-size: 17px; font-variant-numeric: tabular-nums; }
+  .msgs { list-style: none; margin: 0; padding: 8px 12px; font-size: 13px; max-height: 160px; overflow: auto; }
+  .msgs li { padding: 3px 0; border-bottom: 1px solid #172230; }
+  .msgs .Critical { color: var(--err); font-weight: 600; }
+  .msgs .Warning { color: var(--warn); }
+  .right { display: grid; gap: 12px; align-content: start; }
+  .note { color: var(--dim); font-size: 12px; padding: 0 16px 16px; }
+  @media (max-width: 820px) { main { grid-template-columns: 1fr; } #map { height: 340px; } .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<header>
+  <b id="name">Live view</b>
+  <span id="state" class="pill"><span class="dot"></span><span id="stateTxt">Connecting…</span></span>
+  <span id="mode" class="pill">—</span>
+  <span id="armed"></span>
+  <span class="grow"></span>
+  <span class="pill" title="Read-only: nothing can be sent to the drone from this page">View only</span>
+</header>
+<div id="banner" class="banner"></div>
+<main>
+  <section class="card">
+    <canvas id="map" aria-label="Map with the drone's position and track"></canvas>
+    <div class="mapctl">
+      <button id="zin" aria-label="Zoom in">+</button>
+      <button id="zout" aria-label="Zoom out">−</button>
+      <button id="lyr" aria-label="Switch map layer" title="Satellite / street map">◐</button>
+      <button id="follow" aria-label="Follow the drone" title="Follow the drone">⌖</button>
+    </div>
+    <div class="attr" id="attr">Imagery © Esri, Maxar</div>
+  </section>
+  <div class="right">
+    <section class="card"><canvas id="hud" aria-label="Attitude indicator"></canvas></section>
+    <section class="card stats" id="stats"></section>
+    <section class="card"><ul class="msgs" id="msgs"><li style="color:var(--dim)">Messages from the drone appear here.</li></ul></section>
+  </div>
+</main>
+<p class="note">Live view from the ground station on this network. It keeps working without internet once the map area has been viewed or downloaded in the ground station.</p>
+<script>
+(() => {
+  const K = new URLSearchParams(location.search).get("k") || "";
+  const $ = (id) => document.getElementById(id);
+  let f = null, lastAt = 0, layer = "satellite", zoom = 17, follow = true, center = null;
+  const track = [];
+  const tiles = new Map();
+
+  // ---------- data ----------
+  function connect() {
+    const es = new EventSource("events?k=" + encodeURIComponent(K));
+    es.onmessage = (e) => {
+      try { f = JSON.parse(e.data); } catch { return; }
+      lastAt = performance.now();
+      if (f.lat || f.lon) {
+        const p = [f.lat, f.lon], q = track[track.length - 1];
+        if (!q || Math.abs(q[0] - p[0]) + Math.abs(q[1] - p[1]) > 2e-6) track.push(p);
+        if (track.length > 1500) track.shift();
+        if (follow || !center) center = p;
+      }
+      render();
+    };
+  }
+  connect();
+  setInterval(() => { status(); }, 1000);
+
+  function status() {
+    const age = performance.now() - lastAt;
+    const st = $("state");
+    const live = f && age < 3000 && f.alive;
+    st.className = "pill " + (live ? "live" : f ? "stale" : "");
+    $("stateTxt").textContent = !f ? "Connecting…" : age >= 3000 ? "Connection to ground station lost" : f.alive ? "Live" : "Ground station connected · no drone";
+  }
+
+  const fmtDur = (s) => { if (s == null) return "—"; const m = Math.floor(s / 60); return m + ":" + String(Math.floor(s % 60)).padStart(2, "0"); };
+  const fmtDist = (m) => m == null ? "—" : m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(2) + " km";
+  function stat(k, v) { return `<div class="stat"><span>${k}</span><b>${v}</b></div>`; }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  function render() {
+    status();
+    $("name").textContent = f.name || "Live view";
+    $("mode").textContent = f.mode || "—";
+    $("armed").innerHTML = f.armed ? '<span class="armed">ARMED</span>' : '<span style="color:var(--ok)">disarmed</span>';
+    const b = $("banner");
+    if (f.energy_state === "return_now") { b.className = "banner show bad"; b.textContent = "Battery: the drone must return home now."; }
+    else if (f.energy_state === "return_soon") { b.className = "banner show warn"; b.textContent = "Battery: heading home soon."; }
+    else if (!f.armed && f.ready_level && f.ready_level !== "ready" && f.ready_headline) { b.className = "banner show " + (f.ready_level === "not_ready" ? "bad" : "warn"); b.textContent = "Pre-flight: " + f.ready_headline; }
+    else b.className = "banner";
+    $("stats").innerHTML =
+      stat("Height", f.alt_rel != null ? f.alt_rel.toFixed(1) + " m" : "—") +
+      stat("Speed", f.gs != null ? f.gs.toFixed(1) + " m/s" : "—") +
+      stat("Battery", f.batt_pct != null ? f.batt_pct + "%" : f.batt_v ? f.batt_v.toFixed(1) + " V" : "—") +
+      stat("Distance", fmtDist(f.dist_home)) +
+      stat("GPS", f.sats != null ? f.sats + " sats" : "—") +
+      stat("Flight time", fmtDur(f.flight_s));
+    if (f.alerts && f.alerts.length) {
+      $("msgs").innerHTML = f.alerts.map((a) => `<li class="${esc(a.severity)}">${new Date(a.at).toLocaleTimeString()} · ${esc(a.text)}</li>`).join("");
+    }
+    drawMap();
+  }
+
+  // ---------- map (Web Mercator tiles on a canvas) ----------
+  const map = $("map"), mctx = map.getContext("2d");
+  function px(lat, lon, z) {
+    const n = 256 * 2 ** z, s = Math.sin(lat * Math.PI / 180);
+    return [(lon + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n];
+  }
+  function tile(z, x, y) {
+    const key = layer + "/" + z + "/" + x + "/" + y;
+    let t = tiles.get(key);
+    if (!t) {
+      t = new Image();
+      t.onload = drawMap;
+      t.src = "tiles/" + key + "?k=" + encodeURIComponent(K);
+      tiles.set(key, t);
+      if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
+    }
+    return t;
+  }
+  function drawMap() {
+    const dpr = devicePixelRatio || 1, W = map.clientWidth, H = map.clientHeight;
+    if (map.width !== W * dpr) { map.width = W * dpr; map.height = H * dpr; }
+    mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mctx.fillStyle = "#0b1017"; mctx.fillRect(0, 0, W, H);
+    if (!center) { mctx.fillStyle = "#7d8da1"; mctx.font = "14px system-ui"; mctx.textAlign = "center"; mctx.fillText("Waiting for the drone's position…", W / 2, H / 2); return; }
+    const [cx, cy] = px(center[0], center[1], zoom);
+    const ox = cx - W / 2, oy = cy - H / 2, n = 2 ** zoom;
+    for (let tx = Math.floor(ox / 256); tx <= Math.floor((ox + W) / 256); tx++)
+      for (let ty = Math.floor(oy / 256); ty <= Math.floor((oy + H) / 256); ty++) {
+        if (ty < 0 || ty >= n) continue;
+        const t = tile(zoom, ((tx % n) + n) % n, ty);
+        if (t.complete && t.naturalWidth) mctx.drawImage(t, tx * 256 - ox, ty * 256 - oy, 256, 256);
+      }
+    const to = (ll) => { const [x, y] = px(ll[0], ll[1], zoom); return [x - ox, y - oy]; };
+    if (track.length > 1) {
+      mctx.strokeStyle = "#0ea5e9"; mctx.lineWidth = 2; mctx.beginPath();
+      track.forEach((p, i) => { const [x, y] = to(p); i ? mctx.lineTo(x, y) : mctx.moveTo(x, y); });
+      mctx.stroke();
+    }
+    if (f && f.home) {
+      const [x, y] = to(f.home);
+      mctx.fillStyle = "#22c55e"; mctx.strokeStyle = "#fff"; mctx.lineWidth = 2;
+      mctx.beginPath(); mctx.arc(x, y, 7, 0, 2 * Math.PI); mctx.fill(); mctx.stroke();
+      mctx.fillStyle = "#031"; mctx.font = "bold 9px system-ui"; mctx.textAlign = "center"; mctx.fillText("H", x, y + 3);
+    }
+    if (f && (f.lat || f.lon)) {
+      const [x, y] = to([f.lat, f.lon]);
+      mctx.save(); mctx.translate(x, y); mctx.rotate((f.heading || 0) * Math.PI / 180);
+      mctx.fillStyle = "#ef4444"; mctx.strokeStyle = "#fff"; mctx.lineWidth = 1.5;
+      mctx.beginPath(); mctx.moveTo(0, -14); mctx.lineTo(9, 11); mctx.lineTo(0, 6); mctx.lineTo(-9, 11); mctx.closePath(); mctx.fill(); mctx.stroke();
+      mctx.restore();
+    }
+  }
+  $("zin").onclick = () => { zoom = Math.min(19, zoom + 1); drawMap(); };
+  $("zout").onclick = () => { zoom = Math.max(3, zoom - 1); drawMap(); };
+  $("lyr").onclick = () => { layer = layer === "satellite" ? "osm" : "satellite"; $("attr").textContent = layer === "osm" ? "© OpenStreetMap contributors" : "Imagery © Esri, Maxar"; drawMap(); };
+  $("follow").onclick = () => { follow = true; if (f && (f.lat || f.lon)) center = [f.lat, f.lon]; drawMap(); };
+  // drag to pan (stops following)
+  let drag = null;
+  map.addEventListener("pointerdown", (e) => { if (!center) return; drag = { x: e.clientX, y: e.clientY, c: px(center[0], center[1], zoom) }; map.setPointerCapture(e.pointerId); });
+  map.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    follow = false;
+    const nx = drag.c[0] - (e.clientX - drag.x), ny = drag.c[1] - (e.clientY - drag.y), n = 256 * 2 ** zoom;
+    const lon = nx / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * ny / n))) * 180 / Math.PI;
+    center = [lat, lon]; drawMap();
+  });
+  map.addEventListener("pointerup", () => (drag = null));
+  addEventListener("resize", () => { drawMap(); });
+
+  // ---------- attitude indicator ----------
+  const hud = $("hud"), h = hud.getContext("2d");
+  let disp = { roll: 0, pitch: 0 };
+  function frame() {
+    const dpr = devicePixelRatio || 1, W = hud.clientWidth, H = hud.clientHeight;
+    if (hud.width !== W * dpr) { hud.width = W * dpr; hud.height = H * dpr; }
+    h.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const tgt = f || { roll: 0, pitch: 0 };
+    disp.roll += ((tgt.roll || 0) - disp.roll) * 0.25;
+    disp.pitch += ((tgt.pitch || 0) - disp.pitch) * 0.25;
+    const ppd = H / 50; // pixels per degree of pitch
+    h.save(); h.translate(W / 2, H / 2); h.rotate(-disp.roll * Math.PI / 180); h.translate(0, disp.pitch * ppd);
+    h.fillStyle = "#2a6fb0"; h.fillRect(-W * 2, -H * 4, W * 4, H * 4);
+    h.fillStyle = "#6b4a2b"; h.fillRect(-W * 2, 0, W * 4, H * 4);
+    h.strokeStyle = "#fff"; h.lineWidth = 2; h.beginPath(); h.moveTo(-W * 2, 0); h.lineTo(W * 2, 0); h.stroke();
+    h.lineWidth = 1; h.font = "11px system-ui"; h.fillStyle = "#fff"; h.textAlign = "left";
+    for (let d = -30; d <= 30; d += 10) { if (!d) continue; const y = -d * ppd, w = 40; h.beginPath(); h.moveTo(-w, y); h.lineTo(w, y); h.stroke(); h.fillText(String(d), w + 4, y + 4); }
+    h.restore();
+    h.strokeStyle = "#facc15"; h.lineWidth = 3; h.beginPath(); h.moveTo(W / 2 - 50, H / 2); h.lineTo(W / 2 - 15, H / 2); h.moveTo(W / 2 + 15, H / 2); h.lineTo(W / 2 + 50, H / 2); h.stroke();
+    h.fillStyle = "rgba(11,16,23,.92)"; h.fillRect(0, 0, W, 24);
+    h.fillStyle = "#fff"; h.font = "bold 13px system-ui"; h.textAlign = "center";
+    h.fillText(f ? `HDG ${Math.round(f.heading || 0)}°   ALT ${(f.alt_rel || 0).toFixed(1)} m   GS ${(f.gs || 0).toFixed(1)} m/s` : "—", W / 2, 17);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
