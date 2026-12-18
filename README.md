@@ -58,6 +58,11 @@ export JAVA_HOME=... ANDROID_HOME=... ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.3.13
 npx tauri android build --debug --target aarch64 --apk
 ```
 
+A signed **release** APK (`npx tauri android build --target aarch64 --apk`) needs a keystore:
+put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in `apps/desktop/src-tauri/gen/android/keystore.properties`
+(git-ignored). Without that file the release build is produced unsigned. Keep the keystore safe and backed up:
+an app can only be updated by an APK signed with the same key.
+
 **iOS** needs Xcode: `npx tauri ios dev "<simulator name>"`.
 
 A fake ArduCopter for UI work without SITL:
