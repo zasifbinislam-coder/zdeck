@@ -47,8 +47,15 @@ html.ios .topbar::-webkit-scrollbar { display: none; }
 
 /* Advanced connection bar on a narrow screen: the status pill wraps inside the screen instead of running off the right edge */
 @media (orientation: portrait) and (max-width: 600px) {
-  html.ios .topbar .conn { flex-wrap: wrap; max-width: 100%; min-width: 0; }
-  html.ios .topbar .conn .pill { white-space: normal; flex: 1 1 140px; min-width: 0; max-width: 100%; }
+  /* Advanced connection bar: protocol, address, Connect and a status dot all on one row */
+  html.ios .topbar .conn { flex-wrap: nowrap; flex: 1 1 100%; max-width: 100%; min-width: 0; gap: 4px; }
+  html.ios .topbar .conn > * { min-width: 0; }
+  html.ios .topbar .conn select, html.ios .topbar .conn input { min-height: 32px; font-size: 13px; padding: 4px 6px; }
+  html.ios .topbar .conn select { flex: 0 0 auto; max-width: 92px; }
+  html.ios .topbar .conn input { flex: 1 1 0; width: 0; }
+  html.ios .topbar .conn button { min-height: 32px; padding: 6px 8px; font-size: 12px; flex: 0 0 auto; }
+  html.ios .topbar .conn .pill { font-size: 0; padding: 9px; gap: 0; flex: 0 0 auto; }
+  html.ios .topbar .conn .pill b, html.ios .topbar .conn .pill .dim { display: none; }
 }
 
 /* Plan, Parameters and Param Tree are side-by-side on desktop: on a portrait phone stack them (map / groups on top, list below) */

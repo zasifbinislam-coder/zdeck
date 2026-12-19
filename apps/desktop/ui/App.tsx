@@ -95,6 +95,19 @@ const NAV: Record<UiMode, { id: Page; label: string }[]> = {
   ],
 };
 
+/** Portrait phone: no room for the HUD + map side by side, so Advanced shows the same Fly screen as Easy. */
+function usePortraitPhone() {
+  const q = "(orientation: portrait) and (max-width: 600px)";
+  const [m, setM] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const f = () => setM(mq.matches);
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, []);
+  return m;
+}
+
 function ModeSwitch({ mode, setMode }: { mode: UiMode; setMode: (m: UiMode) => void }) {
   return (
     <div className="mode-switch" role="group" aria-label="Interface mode">
@@ -150,6 +163,7 @@ function Shell() {
     setPage("setup");
   };
   const easy = mode === "easy";
+  const portraitPhone = usePortraitPhone();
   const isP2 = useP2Detected(status);
   // The P2 tab exists only for a connected P2; every other board sees exactly the pages it saw before.
   const nav = isP2 ? NAV[mode].flatMap((n) => (n.id === "setup" ? [n, { id: "p2" as Page, label: "P2" }] : [n])) : NAV[mode];
@@ -211,7 +225,7 @@ function Shell() {
         {page === "tuning" && <TuningPage status={status} rows={params.rows} />}
         {page === "garage" && <GaragePage status={status} advanced={!easy} onOpenParams={() => setPage("params")} />}
         {page === "plan" && (easy ? <EasyMissionPage status={status} onStarted={() => setPage("flight")} /> : <PlanPage status={status} />)}
-        {page === "flight" && (easy ? <EasyFlyPage status={status} onFix={openFix} onHealth={() => setPage("health")} /> : <FlightPage status={status} />)}
+        {page === "flight" && (easy || portraitPhone ? <EasyFlyPage status={status} onFix={openFix} onHealth={() => setPage("health")} /> : <FlightPage status={status} />)}
       </main>
     </div>
   );
