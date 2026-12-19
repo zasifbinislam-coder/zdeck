@@ -1,6 +1,6 @@
 name: gcs-desktop
 options:
-  bundleIdPrefix: dev.gcs.desktop
+  bundleIdPrefix: com.zasifbinislam
   deploymentTarget:
     iOS: 15.0
 fileGroups: [../../src]
@@ -11,7 +11,7 @@ settingGroups:
   app:
     base:
       PRODUCT_NAME: GCS
-      PRODUCT_BUNDLE_IDENTIFIER: dev.gcs.desktop
+      PRODUCT_BUNDLE_IDENTIFIER: com.zasifbinislam.zdeck
 targetTemplates:
   app:
     type: application
