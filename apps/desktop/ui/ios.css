@@ -58,7 +58,10 @@ html.ios .topbar::-webkit-scrollbar { display: none; }
 
 /* Landscape phone: height is the scarce thing. Slim header, no brand, connection status as a dot only. */
 @media (orientation: landscape) and (max-height: 500px) {
-  html.ios .topbar { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: 4px; row-gap: 2px; }
+  /* WKWebView can keep the portrait insets (top 62 / bottom 34) after rotating, which leaves empty bars:
+     in landscape the notch is on a side, so ignore top/bottom and pad the sides instead. */
+  html.ios .topbar { padding-top: 4px; padding-bottom: 4px; row-gap: 2px; padding-left: 48px; padding-right: 48px; }
+  html.ios .app { padding-bottom: 0; }
   html.ios .topbar .brand { display: none; }
   html.ios .topbar .conn { flex-wrap: nowrap; }
   html.ios .topbar .conn .pill { font-size: 0; padding: 9px; gap: 0; flex: 0 0 auto; min-width: 0; }
