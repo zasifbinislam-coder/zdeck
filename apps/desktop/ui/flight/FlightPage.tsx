@@ -18,12 +18,13 @@ export function FlightPage({ status }: { status: VehicleStatus }) {
   const plane = status.vehicle?.class === "Plane";
   const vehicle = t && (t.lat || t.lon) ? { lat: t.lat, lon: t.lon, alt_rel: t.alt_rel, alt_amsl: t.alt_amsl, heading: t.heading } : null;
   const traffic = useTraffic(!!status.vehicle_alive);
+  const [hudEl, setHudEl] = useState<HTMLDivElement | null>(null);
 
   return (
     <div className="flight">
       <InfoBar status={status} />
       <div className="flight-body">
-        <div className="hud-wrap">
+        <div className="hud-wrap" ref={setHudEl}>
           <Hud useAirspeed={plane} />
         </div>
         <div className="flight-side">
@@ -71,7 +72,7 @@ export function FlightPage({ status }: { status: VehicleStatus }) {
           </section>
         </div>
       </div>
-      <InstrumentDeck t={t} status={status} />
+      <InstrumentDeck t={t} status={status} handleIn={hudEl} />
     </div>
   );
 }

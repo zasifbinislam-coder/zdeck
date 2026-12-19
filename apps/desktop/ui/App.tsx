@@ -96,41 +96,15 @@ const NAV: Record<UiMode, { id: Page; label: string }[]> = {
 };
 
 function ModeSwitch({ mode, setMode }: { mode: UiMode; setMode: (m: UiMode) => void }) {
-  const [asking, setAsking] = useState(false);
   return (
-    <>
-      <div className="mode-switch" role="group" aria-label="Interface mode">
-        <button className={mode === "easy" ? "sel" : ""} onClick={() => setMode("easy")}>
-          Easy
-        </button>
-        <button className={mode === "advanced" ? "sel" : ""} onClick={() => mode !== "advanced" && setAsking(true)}>
-          Advanced
-        </button>
-      </div>
-      {asking && (
-        <div className="modal-bg" onClick={() => setAsking(false)}>
-          <div className="modal confirm" role="dialog" aria-modal onClick={(e) => e.stopPropagation()}>
-            <h3>Switch to Advanced mode?</h3>
-            <p>
-              Advanced mode shows every parameter, firmware flashing and the full mission editor. Wrong settings there can make the
-              drone crash or stop working.
-            </p>
-            <footer>
-              <button onClick={() => setAsking(false)}>Stay in Easy</button>
-              <button
-                className="primary"
-                onClick={() => {
-                  setMode("advanced");
-                  setAsking(false);
-                }}
-              >
-                Switch to Advanced
-              </button>
-            </footer>
-          </div>
-        </div>
-      )}
-    </>
+    <div className="mode-switch" role="group" aria-label="Interface mode">
+      <button className={mode === "easy" ? "sel" : ""} onClick={() => setMode("easy")}>
+        Easy
+      </button>
+      <button className={mode === "advanced" ? "sel" : ""} onClick={() => setMode("advanced")}>
+        Advanced
+      </button>
+    </div>
   );
 }
 
