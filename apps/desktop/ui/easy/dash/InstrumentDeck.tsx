@@ -5,7 +5,7 @@ import { Dashboard } from "./Dashboard";
 
 /**
  * The "▲ Instruments" handle (tap, or swipe up) plus the dashboard it opens. Drop it inside any
- * `position: relative` flight screen: the dashboard covers that screen while open.
+ * `position: relative` flight screen: the dashboard covers the whole screen while open.
  */
 export function InstrumentDeck({ t, status, handleIn }: { t: FlightTelemetry | null; status: VehicleStatus; handleIn?: HTMLElement | null }) {
   const [deck, setDeck] = useState(0); // 0 = closed, 1..n = dashboard page
@@ -27,7 +27,8 @@ export function InstrumentDeck({ t, status, handleIn }: { t: FlightTelemetry | n
   return (
     <>
       {handleIn ? createPortal(handle, handleIn) : handle}
-      {deck > 0 && <Dashboard t={t} status={status} page={deck} onPage={setDeck} onClose={() => setDeck(0)} />}
+      {/* full screen on every platform and mode: rendered on <body> so no tab bar, top bar or handle stays visible around it */}
+      {deck > 0 && createPortal(<Dashboard t={t} status={status} page={deck} onPage={setDeck} onClose={() => setDeck(0)} />, document.body)}
     </>
   );
 }

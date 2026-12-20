@@ -11,7 +11,8 @@
 @keyframes deck-bob { 50% { transform: translateY(-2px); } }
 
 .dash {
-  position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; touch-action: none; user-select: none;
+  position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; touch-action: none; user-select: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box;
   background-color: var(--bg);
   background-image:
     radial-gradient(900px 500px at 50% -10%, rgba(var(--cy-rgb), 0.1), transparent 65%),
@@ -31,7 +32,7 @@
 .dash-strip { height: 100%; transition: transform 0.45s cubic-bezier(0.22, 0.8, 0.2, 1); }
 .dash-page { height: 100%; }
 .dash-grid {
-  height: 100%; display: grid; gap: 10px; padding: 6px 62px 12px 14px;
+  height: 100%; display: grid; gap: 10px; padding: 6px 14px 12px 14px;
   grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr));
 }
 /* the grid follows the number of boxes on the page */
@@ -54,7 +55,7 @@
 .dash-empty b { color: var(--accent); }
 
 /* page selector: arrows + dots on the right edge */
-.dash-nav { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 2; }
+.dash-nav { display: none !important; /* pages change by swipe, wheel or arrow keys: the full screen belongs to the instruments */ position: absolute; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; z-index: 2; }
 .dash-nav button { padding: 0; width: 38px; height: 38px; display: grid; place-items: center; font-size: 12px; color: var(--accent); border-radius: 6px; }
 .dash-nav .dot { width: 10px; height: 10px; min-width: 0; border-radius: 50%; padding: 0; border: 1px solid rgba(var(--cy-rgb), 0.55); background: transparent; }
 .dash-nav .dot.sel { background: var(--accent); box-shadow: 0 0 12px rgba(var(--cy-rgb), 0.9); }
