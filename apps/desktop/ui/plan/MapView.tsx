@@ -169,6 +169,8 @@ export function MapView(props: Props) {
       });
       locateCtl.current = ctl;
       m.addControl(ctl, "top-right");
+      // small screens: show the credit as the (i) button; the full text would run under the Instruments handle
+      m.once("load", () => m.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
       m.on("dragstart", stopFollow); // the pilot moved the map by hand: stop following until the locate button is pressed
     }
     m.addControl(new maplibregl.ScaleControl({ unit: "metric" }), "bottom-left");

@@ -40,9 +40,24 @@ html.ios .topbar::-webkit-scrollbar { display: none; }
   html.ios .fly-telem { left: 8px; right: 8px; bottom: auto; top: 106px; justify-content: space-around; padding: 4px 2px; }
   html.ios .fly-hud { left: auto; right: 8px; top: 150px; bottom: auto; width: 132px; height: 92px; border-radius: 12px; }
   html.ios .fly-map.pip { width: 132px; height: 92px; left: 8px; bottom: auto; top: 150px; }
-  html.ios .fly-actions { bottom: 230px; right: 8px; }
-  html.ios .fly-side { top: 256px; right: 8px; left: 8px; width: auto; max-height: 30%; }
+  /* in the air: the flight buttons are one row just above the land slider (a right-hand column ran under the
+     energy card), and the energy card sits on the right under the attitude view, clear of the map buttons on the left */
+  html.ios .fly-actions { top: auto; transform: none; left: 8px; right: 8px; bottom: calc(108px + env(safe-area-inset-bottom)); flex-direction: row; justify-content: space-around; gap: 0; }
+  html.ios .fly-actions .round { width: 48px; height: 48px; }
+  html.ios .fly-actions .round-big { width: 60px; height: 60px; }
+  html.ios .fly-actions .round-big svg { width: 26px; height: 26px; }
+  /* mission progress + battery: a slim strip above the buttons, so the map stays visible (details are on the Health tab) */
+  html.ios .fly-side { top: auto; left: 8px; right: 8px; width: auto; max-height: none; bottom: calc(186px + env(safe-area-inset-bottom)); padding: 6px 10px; gap: 4px; }
+  html.ios .fly-side .energy-grid, html.ios .fly-side .energy > .dim { display: none; }
+  html.ios .fly-side .energy-title { flex-direction: row; align-items: baseline; justify-content: space-between; margin: 0; gap: 8px; }
+  html.ios .fly-side .mission-progress { grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; }
+  html.ios .fly-side .mission-progress .easy-label { grid-column: 1 / -1; }
+  /* battery is already in the top chips: the energy card only shows over the map when the vehicle should come home */
+  html.ios .fly-side .energy-ok, html.ios .fly-side .energy-unknown { display: none; }
+  html.ios .fly-side:not(:has(.mission-progress, .energy-return_soon, .energy-return_now)) { display: none; }
   html.ios .fly-goto, html.ios .fly-follow { top: 106px; max-width: calc(100% - 16px); }
+  /* "No drone position yet" would sit behind the bottom panel */
+  html.ios .fly .map-note { bottom: auto; top: 46%; }
 }
 
 /* Advanced connection bar on a narrow screen: the status pill wraps inside the screen instead of running off the right edge */
@@ -52,6 +67,8 @@ html.ios .topbar::-webkit-scrollbar { display: none; }
   html.ios .topbar .conn > * { min-width: 0; }
   html.ios .topbar .conn select, html.ios .topbar .conn input { min-height: 32px; font-size: 13px; padding: 4px 6px; }
   html.ios .topbar .conn select { flex: 0 0 auto; max-width: 92px; }
+  /* no address box (Simulator, Bluetooth, serial): the picker takes the free width instead of cutting its label */
+  html.ios .topbar .conn:not(:has(input)) select { flex: 1 1 auto; max-width: none; }
   html.ios .topbar .conn input { flex: 1 1 0; width: 0; }
   html.ios .topbar .conn button { min-height: 32px; padding: 6px 8px; font-size: 12px; flex: 0 0 auto; }
   html.ios .topbar .conn .pill { font-size: 0; padding: 9px; gap: 0; flex: 0 0 auto; }
@@ -61,7 +78,7 @@ html.ios .topbar::-webkit-scrollbar { display: none; }
 /* Plan, Parameters and Param Tree are side-by-side on desktop: on a portrait phone stack them (map / groups on top, list below) */
 @media (orientation: portrait) and (max-width: 600px) {
   html.ios .plan-body { flex-direction: column; }
-  html.ios .plan-body .map-wrap { flex: 0 0 42%; min-height: 220px; width: 100%; }
+  html.ios .plan-body .map-wrap { flex: 0 0 50%; min-height: 220px; width: 100%; }
   html.ios .plan-side { width: 100%; flex: 1 1 0; min-height: 0; border-left: none; border-top: 1px solid var(--line); }
 
   html.ios .params-body { flex-direction: column; }
@@ -69,6 +86,26 @@ html.ios .topbar::-webkit-scrollbar { display: none; }
     width: 100%; min-width: 0; max-height: 34%; flex: 0 0 auto; border-right: none; border-bottom: 1px solid var(--line);
   }
   html.ios .params-body > .table-wrap { flex: 1 1 0; min-height: 0; width: 100%; }
+  html.ios .health-main { flex: none; }
+
+  /* Fence: map on top, shape list below (side by side left a 150 px wide map) */
+  html.ios .geo-body { flex-direction: column; }
+  html.ios .geo-map { flex: 1 1 0; min-height: 0; }
+  html.ios .geo-side { width: auto; max-height: 36%; border-left: none; border-top: 1px solid var(--line); }
+
+  /* Plan, Fence and Vehicle files toolbars: one row that scrolls sideways, as in landscape (Plan's wrapped to six rows and left the map ~170 px tall) */
+  html.ios .plan-toolbar, html.ios .geo-bar, html.ios .files-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
+  html.ios .plan-toolbar::-webkit-scrollbar, html.ios .geo-bar::-webkit-scrollbar, html.ios .files-bar::-webkit-scrollbar { display: none; }
+  html.ios .plan-toolbar > *, html.ios .geo-bar > *, html.ios .files-bar > * { flex-shrink: 0; }
+
+  /* Easy Setup: the step list scrolls sideways (steps after the second were cut off and could not be tapped),
+     and the calibration step fits the card instead of running past the right edge */
+  html.ios .wizard-steps { overflow-x: auto; scrollbar-width: none; }
+  html.ios .wizard-steps::-webkit-scrollbar { display: none; }
+  html.ios .cal { grid-template-columns: minmax(0, 1fr); }
+  html.ios .wizard-card .cal { padding: 8px 0; }
+  html.ios .pose-grid:not(.small) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html.ios .pose-grid.small { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
 /* Landscape phone: height is the scarce thing. Slim header, no brand, connection status as a dot only. */
