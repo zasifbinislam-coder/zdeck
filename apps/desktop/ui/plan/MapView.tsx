@@ -286,7 +286,11 @@ export function MapView(props: Props) {
       mk.setLngLat([it.lon, it.lat]);
       const div = mk.getElement();
       const kind = cmdInfo(it.command).short.toLowerCase();
-      div.className = `wp-marker k-${kind}${it.id === p.selectedId ? " sel" : ""}${idx === p.currentIndex ? " cur" : ""}`;
+      // Only touch our own classes: MapLibre keeps the marker positioned through classes of its own.
+      for (const c of [...div.classList]) if (c.startsWith("k-")) div.classList.remove(c);
+      div.classList.add("wp-marker", `k-${kind}`);
+      div.classList.toggle("sel", it.id === p.selectedId);
+      div.classList.toggle("cur", idx === p.currentIndex);
       div.textContent = it.command === CMD.WAYPOINT ? String(idx + 1) : `${idx + 1}${cmdInfo(it.command).short[0]}`;
       div.title = `${idx + 1}: ${cmdInfo(it.command).name}`;
     });
